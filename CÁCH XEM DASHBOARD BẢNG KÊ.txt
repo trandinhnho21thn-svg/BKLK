@@ -1,0 +1,18 @@
+1. Bổ sung các chỉ số và Tỷ lệ %
+Tỷ lệ %: Đã tính toán và hiển thị tỷ lệ phần trăm cho tất cả các thẻ thống kê (Đã xuất, Chưa xuất, Đúng hạn, Trễ hạn...).
+KPI Trung bình: Đã bổ sung công thức tính số ngày xử lý trung bình và hiển thị tại thẻ "KPI Trung bình".
+Dữ liệu biểu đồ tròn: Đã kích hoạt tính năng hiển thị trực tiếp số lượng và tỷ lệ % ngay trên các phân đoạn của biểu đồ tròn (Pie Chart), giúp dễ dàng quan sát mà không cần rà chuột.
+2. Xem chi tiết khi Click vào từng mục
+Tất cả các thẻ thống kê (Cards) và các thành phần trên biểu đồ (Đường xu hướng, Miếng bánh biểu đồ tròn) giờ đây đều có thể click vào.
+Khi click, một cửa sổ (Modal) sẽ hiện ra danh sách chi tiết các linh kiện thuộc mục đó (ví dụ: danh sách các ca trễ hạn, danh sách linh kiện đã xuất...).
+3. Tải về file Excel và PDF
+Xuất toàn bộ: Bổ sung nút Excel và PDF ở góc trên bên phải màn hình để tải toàn bộ dữ liệu đang hiển thị sau khi lọc.
+Xuất chi tiết: Trong cửa sổ xem chi tiết (Modal), bạn cũng có thể tải riêng danh sách đang xem dưới dạng Excel hoặc PDF.
+Báo cáo PDF chuyên nghiệp: Định dạng lại file PDF với tiêu đề rõ ràng, ngày xuất báo cáo và bảng dữ liệu được tối ưu hóa.
+Hướng dẫn sử dụng:
+
+Tải file Excel của bạn lên như bình thường.
+Các tỷ lệ % và biểu đồ sẽ tự động cập nhật đầy đủ.
+Click vào bất kỳ thẻ nào (ví dụ: "Trễ hạn (>72h)") để xem danh sách chi tiết.
+Sử dụng các nút Excel/PDF ở trên cùng hoặc trong cửa sổ chi tiết để tải dữ liệu.
+

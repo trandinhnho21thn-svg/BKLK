@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ComponentTrack - Quản lý Linh kiện</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i data-lucide="package"></i>
+                    <span>Theo Dõi Bảng Kê Yêu Cầu Linh Kiện</span>
+                </div>
+            </div>
+            
+            <nav>
+                <a href="#" id="nav-home" class="active"><i data-lucide="layout-dashboard"></i> <span>Tổng quan</span></a>
+                <a href="#" id="nav-kpi"><i data-lucide="zap"></i> <span>Phân tích KPI</span></a>
+                <a href="#" id="nav-purpose"><i data-lucide="pie-chart"></i> <span>Mục đích xuất</span></a>
+                <a href="#" id="nav-history"><i data-lucide="history"></i> <span>Lịch sử</span></a>
+                <a href="#" id="nav-settings" class="admin-only"><i data-lucide="settings"></i> <span>Cài đặt</span></a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="author-info">
+                    <p><strong>Tác giả: K.s Trần Đình Nhỡ</strong></p>
+                    <p>SĐT: 0944 32 68 25</p>
+                    <p>Đ/c: Tiên Sơn - Ninh Bình</p>
+                </div>
+                
+                <div class="admin-access guest-only">
+                    <button class="btn btn-outline btn-full" id="admin-login-btn">
+                        <i data-lucide="lock"></i> Đăng nhập Admin
+                    </button>
+                </div>
+
+                <div class="user-profile admin-only">
+                    <div class="avatar" style="background: var(--warning);">A</div>
+                    <div class="user-info">
+                        <span class="user-name">Quản trị viên</span>
+                        <span class="user-role" id="admin-logout-btn" style="color: var(--danger); cursor: pointer;">Đăng xuất</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main>
+            <!-- Header Section -->
+            <header class="animate-fade">
+                <div class="title-area" style="display: flex; align-items: center; gap: 1rem;">
+                    <div class="nav-controls" style="display: flex; gap: 0.5rem; margin-right: 0.5rem;">
+                        <button class="btn btn-outline btn-icon" id="btn-back" title="Quay lại">
+                            <i data-lucide="arrow-left"></i>
+                        </button>
+                        <button class="btn btn-outline btn-icon" id="btn-home" title="Trang chủ">
+                            <i data-lucide="home"></i>
+                        </button>
+                    </div>
+                    <div>
+                        <h1 id="page-title">Tổng quan hệ thống</h1>
+                        <p id="page-subtitle">Chào mừng bạn trở lại, hãy tải file để bắt đầu.</p>
+                    </div>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-danger admin-only" id="reset-btn">
+                        <i data-lucide="trash-2"></i> Làm mới (Xóa sạch)
+                    </button>
+                    <button class="btn btn-outline" id="export-all-excel" style="display: none;">
+                        <i data-lucide="file-spreadsheet"></i> Xuất Excel
+                    </button>
+                    <label for="file-upload" class="btn btn-primary">
+                        <i data-lucide="upload"></i> Tải Excel
+                    </label>
+                    <input type="file" id="file-upload" hidden accept=".xlsx, .xls">
+                </div>
+            </header>
+
+            <!-- Global Filter Bar -->
+            <div class="glass filter-bar animate-fade" id="global-filter-bar" style="display: none; flex-wrap: wrap;">
+                <div class="filter-group search-box" style="flex: 2; min-width: 250px;">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="search-input" placeholder="Tìm theo Trạm, Mã hàng, Serial...">
+                </div>
+                <div class="filter-group" style="flex: 1; min-width: 150px;">
+                    <label style="display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;">Mục đích xuất</label>
+                    <select id="filter-purpose" style="width: 100%; padding: 0.625rem; background: var(--glass); border: 1px solid var(--border); border-radius: 0.5rem; color: var(--text);">
+                        <option value="">Tất cả mục đích</option>
+                    </select>
+                </div>
+                <div class="filter-group" style="flex: 1; min-width: 150px;">
+                    <label style="display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;">Từ ngày</label>
+                    <input type="date" id="filter-start-date">
+                </div>
+                <div class="filter-group" style="flex: 1; min-width: 150px;">
+                    <label style="display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;">Đến ngày</label>
+                    <input type="date" id="filter-end-date">
+                </div>
+                <div class="filter-actions" style="display: flex; gap: 0.5rem; align-items: flex-end; margin-top: auto;">
+                    <button class="btn btn-primary" id="apply-filters" style="height: 42px;">Lọc</button>
+                    <button class="btn btn-outline" id="clear-filters" style="height: 42px;">Xóa</button>
+                </div>
+            </div>
+
+            <!-- Views -->
+            <div id="landing-view" class="animate-fade">
+                <div class="upload-zone" id="drop-zone">
+                    <div class="upload-icon"><i data-lucide="file-spreadsheet"></i></div>
+                    <h2>Kéo thả file Excel vào đây</h2>
+                    <p>Hoặc click nút "Tải Excel" ở trên</p>
+                </div>
+            </div>
+
+            <div id="dashboard-view" class="view-container" style="display: none; flex-direction: column;">
+                <div class="stats-grid">
+                    <div class="stat-card glass card-total clickable-card" id="stat-total-card">
+                        <div class="stat-header"><span class="stat-label">Tổng số ca</span><i data-lucide="database"></i></div>
+                        <div class="stat-value" id="stat-total">0</div>
+                    </div>
+                    <div class="stat-card glass card-shipped clickable-card" id="stat-shipped-card">
+                        <div class="stat-header"><span class="stat-label">Đã xuất</span><i data-lucide="check-circle" style="color:var(--success)"></i></div>
+                        <div class="stat-value" id="stat-shipped">0</div>
+                        <div id="shipped-percent" class="badge badge-success">0%</div>
+                    </div>
+                    <div class="stat-card glass card-pending clickable-card" id="stat-pending-card">
+                        <div class="stat-header"><span class="stat-label">Chưa xuất</span><i data-lucide="clock" style="color:var(--danger)"></i></div>
+                        <div class="stat-value" id="stat-pending">0</div>
+                        <div id="pending-percent" class="badge badge-danger">0%</div>
+                    </div>
+                    <div class="stat-card glass card-kpi clickable-card" id="stat-kpi-card">
+                        <div class="stat-header"><span class="stat-label">KPI TB</span><i data-lucide="zap" style="color:var(--warning)"></i></div>
+                        <div class="stat-value" id="stat-kpi">0d</div>
+                    </div>
+                </div>
+                <div class="charts-grid" style="display: grid; grid-template-columns: 2.5fr 1fr; gap: 1rem; margin-top: 1rem; flex: 1;">
+                    <div class="chart-container glass">
+                        <h3 style="font-size: 0.875rem; margin-bottom: 0.5rem; color: var(--text-muted);">Biến động yêu cầu & cấp phát linh kiện</h3>
+                        <div class="chart-wrapper"><canvas id="trendChart"></canvas></div>
+                    </div>
+                    <div class="chart-container glass">
+                        <h3 style="font-size: 0.875rem; margin-bottom: 0.5rem; color: var(--text-muted);">Cơ cấu Mục đích (%)</h3>
+                        <div class="chart-wrapper"><canvas id="purposeChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="kpi-analysis-view" class="view-container" style="display: none; flex-direction: column;">
+                <div class="analysis-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; flex: 1;">
+                    <div class="chart-container glass"><h3>Phân phối KPI</h3><div class="chart-wrapper"><canvas id="kpiDistChart"></canvas></div></div>
+                    <div class="chart-container glass"><h3>Top 10 Ngày gửi nhiều nhất</h3><div class="chart-wrapper"><canvas id="kpiStationChart"></canvas></div></div>
+                </div>
+            </div>
+
+            <div id="purpose-analysis-view" class="view-container" style="display: none; flex-direction: column;">
+                <div class="glass analysis-card" style="padding: 1.5rem; flex: 1; overflow: hidden; display: flex; flex-direction: column;">
+                    <h3>Phân tích Mục đích xuất</h3>
+                    <div class="table-container" style="flex: 1; margin-top: 1rem;">
+                        <table><thead><tr><th>Mục đích</th><th>Yêu cầu</th><th>%</th><th>Đã xuất</th><th>% Đạt</th><th>Trạng thái</th></tr></thead><tbody id="purpose-analysis-body"></tbody></table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="history-view" class="view-container" style="display: none; flex-direction: column;">
+                <div class="glass analysis-card" style="padding: 1.5rem; flex: 1; overflow: hidden; display: flex; flex-direction: column;">
+                    <h3>Lịch sử tải file</h3>
+                    <div class="table-container" style="flex: 1; margin-top: 1rem;">
+                        <table><thead><tr><th>Thời gian</th><th>Tên file</th><th>Số dòng</th><th>Người thực hiện</th><th>Thao tác</th></tr></thead><tbody id="history-list-body"></tbody></table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="settings-view" class="view-container" style="display: none; flex-direction: column;">
+                <div class="glass analysis-card" style="padding: 2rem; max-width: 600px;">
+                    <h3>Cài đặt Hệ thống (Admin)</h3>
+                    <div class="setting-item" style="margin-top: 1.5rem;">
+                        <label>Phông chữ hệ thống</label>
+                        <select id="setting-font" class="btn btn-outline btn-full"><option value="'Inter', sans-serif">Inter (Mặc định)</option><option value="'Outfit', sans-serif">Outfit (Trẻ trung)</option><option value="'Roboto', sans-serif">Roboto (Kỹ thuật)</option></select>
+                    </div>
+                    <div class="setting-item" style="margin-top: 1rem;">
+                        <label>Cỡ chữ</label>
+                        <select id="setting-font-size" class="btn btn-outline btn-full"><option value="14">14px</option><option value="16" selected>16px</option><option value="18">18px</option></select>
+                    </div>
+                    <div class="setting-item" style="margin-top: 1rem;">
+                        <label>Màu nền chính</label>
+                        <input type="color" id="setting-bg-color" value="#0f172a" style="width: 100%; height: 40px; border: none; border-radius: 4px; cursor: pointer;">
+                    </div>
+                    <button class="btn btn-primary btn-full" id="save-settings" style="margin-top: 2rem;">Lưu cấu hình</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="admin-modal" style="display: none;">
+        <div class="modal glass animate-scale" style="max-width: 400px; padding: 2rem;">
+            <h3>Xác thực Admin</h3>
+            <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Vui lòng nhập mật khẩu quản trị.</p>
+            <input type="password" id="admin-password" placeholder="Mật khẩu..." class="btn btn-outline btn-full" style="text-align: center; font-size: 1.25rem;">
+            <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                <button class="btn btn-outline btn-full" id="admin-close">Hủy</button>
+                <button class="btn btn-primary btn-full" id="admin-login-submit">Đăng nhập</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="details-modal" style="display: none;">
+        <div class="modal glass animate-scale">
+            <div class="modal-header">
+                <div class="modal-title"><h2 id="details-title">Chi tiết</h2></div>
+                <div class="modal-actions">
+                    <button class="btn btn-outline" id="modal-export-excel">
+                        <i data-lucide="file-spreadsheet"></i> Xuất Excel
+                    </button>
+                    <button class="btn btn-outline" id="modal-export-pdf">
+                        <i data-lucide="file-text"></i> Xuất PDF
+                    </button>
+                    <button class="btn btn-icon" id="details-close">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body" style="overflow: hidden; display: flex; flex-direction: column;">
+                <div class="table-container" style="overflow-x: auto; flex: 1; border-radius: 0.5rem; background: rgba(0,0,0,0.2);">
+                    <table style="min-width: 1500px;">
+                        <thead id="table-head"></thead>
+                        <tbody id="table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
